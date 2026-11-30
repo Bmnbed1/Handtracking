@@ -1,4 +1,5 @@
 import cv2
+import cv2_gui
 import mediapipe as mp
 import numpy as np
 from pynput.keyboard import Key, Controller
@@ -58,6 +59,8 @@ with mp_hands.Hands(
         
         if not ret:
             continue
+
+        frame = cv2.flip(frame,1)
         
         # Width and Height
         h, w, _ = frame.shape
@@ -108,15 +111,7 @@ with mp_hands.Hands(
                 drawline(middle_dip, middle_tip, (0,204,255), 2, length)
                 drawline(ring_dip, ring_tip, (48,255,48), 2, length)
                 drawline(pinky_dip, pinky_tip, (192,101,21), 2, length)
-
-
-                # Moved to function
-                #Pxy = (int(index_dip.x * w), int(index_dip.y * h))  
-                #Txy = (int(index_tip.x * w), int(index_tip.y * h))
-                #Dxy = ((Txy[0] + 3 * (Txy[0] - Pxy[0])),(Txy[1] + 3 * (Txy[1] - Pxy[1])))
-                #cv2.line(frame,(Pxy[0], Pxy[1]),(Dxy[0], Dxy[1]),(0,255,0),5)
-
-                
+        
                 # Mouse Movement
                 x = int(index_tip.x * w)
                 y = int(index_tip.y * h)
@@ -135,17 +130,16 @@ with mp_hands.Hands(
 
                 def control(x, y, hand, input):
                     if calculate_distance(x, y) <= 0.1 and hand_label == hand:
-                        #print("w")
                         keyboard.press(input)
                         print(distance, hand_label, input)
                     else:
                         keyboard.release(input)
 
                 #control(thumb_tip, index_tip, "Left", Key.space)
-                control(thumb_tip, index_tip, "Right", "w")
-                control(thumb_tip, middle_tip, "Right", "a")
-                control(thumb_tip, ring_tip, "Right", "s")
-                control(thumb_tip, pinky_tip, "Right", "d")
+                #control(thumb_tip, index_tip, "Right", "w")
+                #control(thumb_tip, middle_tip, "Right", "a")
+                #control(thumb_tip, ring_tip, "Right", "s")
+                #control(thumb_tip, pinky_tip, "Right", "d")
                 #control(thumb_tip, index_tip, "Left", "1")
                 #control(thumb_tip, middle_tip, "Left", "2")
                 #control(thumb_tip, ring_tip, "Left", "3")
