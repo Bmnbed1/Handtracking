@@ -1,8 +1,7 @@
 import cv2
-import cv2_gui
 import mediapipe as mp
 import numpy as np
-from pynput.keyboard import Key, Controller
+from pynput import keyboard, mouse
 import time
 import zhmiscellany.misc as zmi
 import zhmiscellany.macro as zma
@@ -17,7 +16,8 @@ hands = mp_hands.Hands()
 mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 pTime = 0
-keyboard = Controller()
+keycontroller = keyboard.Controller()
+clickcontroller = mouse.Controller()
 
 def nothing(x):
     pass
@@ -103,7 +103,7 @@ with mp_hands.Hands(
                 pinky_tip = hand_landmarks.landmark[mp_hands.HandLandmark.PINKY_TIP]
 
                 length = cv2.getTrackbarPos('Length', 'Hand Recognition')
-                mouse = cv2.getTrackbarPos('Cursor', 'Hand Recognition')
+                mousetoggle = cv2.getTrackbarPos('Cursor', 'Hand Recognition')
 
                 # Drawing
                 drawline(thumb_ip, thumb_tip, (180,229,255), 2, length)
@@ -121,29 +121,30 @@ with mp_hands.Hands(
                 clocX = plocX + (mouse_x - plocX) / SMOOTHING
                 clocY = plocY + (mouse_y - plocY) / SMOOTHING
 
-                if mouse == 1:
+                if mousetoggle == 1:
+                    if calculate_distance(x, y) <= 0.1 and hand_label == 'Left':
+                        pass # finish this
                     zma.click_pixel(x=clocX, y=clocY, relative=False, click=False)
+
                 plocX, plocY = clocX, clocY
                 
                 # Finger Buttons
-                distance = calculate_distance(index_dip, index_tip)
-
-                def control(x, y, hand, input):
+                def control_key(x, y, hand, input):
                     if calculate_distance(x, y) <= 0.1 and hand_label == hand:
-                        keyboard.press(input)
-                        print(distance, hand_label, input)
+                        keycontroller.press(input)
+                        print(hand_label, input)
                     else:
-                        keyboard.release(input)
+                        keycontroller.release(input)
 
-                #control(thumb_tip, index_tip, "Left", Key.space)
-                #control(thumb_tip, index_tip, "Right", "w")
-                #control(thumb_tip, middle_tip, "Right", "a")
-                #control(thumb_tip, ring_tip, "Right", "s")
-                #control(thumb_tip, pinky_tip, "Right", "d")
-                #control(thumb_tip, index_tip, "Left", "1")
-                #control(thumb_tip, middle_tip, "Left", "2")
-                #control(thumb_tip, ring_tip, "Left", "3")
-                #control(thumb_tip, pinky_tip, "Left", "4")
+                #control_key(thumb_tip, index_tip, "Left", keyboard.Key.space)
+                #control_key(thumb_tip, index_tip, "Right", "w")
+                #control_key(thumb_tip, middle_tip, "Right", "a")
+                #control_key(thumb_tip, ring_tip, "Right", "s")
+                #control_key(thumb_tip, pinky_tip, "Right", "d")
+                #control_key(thumb_tip, index_tip, "Left", "1")
+                #control_key(thumb_tip, middle_tip, "Left", "2")
+                #control_key(thumb_tip, ring_tip, "Left", "3")
+                #control_key(thumb_tip, pinky_tip, "Left", "4")
 
         # Display the frame with hand landmarks
         cv2.imshow('Hand Recognition', frame)
