@@ -1,15 +1,20 @@
 import cv2
 import mediapipe as mp
 import numpy as np
-from pynput import keyboard, mouse
+from pynput import keyboard
 import time
 import zhmiscellany.misc as zmi
 import zhmiscellany.macro as zma
+from global_hotkeys import *
 
 # Config
 SMOOTHING = 5  # Higher = smoother movement but more lag.
 plocX, plocY = 0, 0  # Previous finger position
 clocX, clocY = 0, 0  # Current finger position
+
+isnt_alive = False
+can_click = False
+hold = False
 
 mp_hands = mp.solutions.hands
 hands = mp_hands.Hands()
@@ -17,7 +22,6 @@ mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 pTime = 0
 keycontroller = keyboard.Controller()
-clickcontroller = mouse.Controller()
 
 def nothing(x):
     pass
@@ -39,6 +43,19 @@ def drawline(dip, tip, color, width, length):
 
     cv2.line(frame,(Pxy[0], Pxy[1]),(Dxy[0], Dxy[1]),color,width)
 
+# Exiting Global Hotkeys
+def exit_application():
+    global isnt_alive
+    stop_checking_hotkeys()
+    isnt_alive = True
+
+bindings = [
+    ["control + Q", None, exit_application, False],
+]
+
+register_hotkeys(bindings)
+
+start_checking_hotkeys()
 
 # Open a video capture object (0 for the default camera)
 cap = cv2.VideoCapture(0)
@@ -47,6 +64,7 @@ cap = cv2.VideoCapture(0)
 cv2.namedWindow('Hand Recognition')
 cv2.createTrackbar('Length', 'Hand Recognition', 0, 5, nothing)
 cv2.createTrackbar('Cursor', 'Hand Recognition', 0, 1, nothing)
+
 
 with mp_hands.Hands(
     max_num_hands=2,
@@ -121,10 +139,14 @@ with mp_hands.Hands(
                 clocX = plocX + (mouse_x - plocX) / SMOOTHING
                 clocY = plocY + (mouse_y - plocY) / SMOOTHING
 
-                if mousetoggle == 1:
-                    if calculate_distance(x, y) <= 0.1 and hand_label == 'Left':
-                        pass # finish this
-                    zma.click_pixel(x=clocX, y=clocY, relative=False, click=False)
+                if mousetoggle == 1  and hand_label == "Right":
+                    if calculate_distance(thumb_tip, index_tip) <= 0.05:
+                        can_click = True
+                        hold = True
+                    else:
+                        can_click = False
+                        hold = True
+                    zma.click_pixel(x=clocX, y=clocY, relative=False, click=can_click, act_end=hold)
 
                 plocX, plocY = clocX, clocY
                 
@@ -150,7 +172,7 @@ with mp_hands.Hands(
         cv2.imshow('Hand Recognition', frame)
         
         # Exit when 'q' is pressed
-        if cv2.waitKey(1) & 0xFF == ord('q'):
+        if cv2.waitKey(1) & isnt_alive:
             break
 
 # Release the video capture object and close the OpenCV windows
