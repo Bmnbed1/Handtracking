@@ -1,10 +1,9 @@
 import cv2
 import mediapipe as mp
 import numpy as np
-from pynput import keyboard
+from pynput import keyboard, mouse
 import time
 import zhmiscellany.misc as zmi
-import zhmiscellany.macro as zma
 from global_hotkeys import *
 
 # Config
@@ -13,8 +12,7 @@ plocX, plocY = 0, 0  # Previous finger position
 clocX, clocY = 0, 0  # Current finger position
 
 isnt_alive = False
-can_click = False
-hold = False
+can_click = True
 
 mp_hands = mp.solutions.hands
 hands = mp_hands.Hands()
@@ -22,6 +20,7 @@ mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 pTime = 0
 keycontroller = keyboard.Controller()
+mousecontroller = mouse.Controller()
 
 def nothing(x):
     pass
@@ -109,6 +108,8 @@ with mp_hands.Hands(
                 hand_label = handedness.classification[0].label
 
                 wrist = hand_landmarks.landmark[mp_hands.HandLandmark.WRIST]
+                index_mcp = hand_landmarks.landmark[mp_hands.HandLandmark.INDEX_FINGER_MCP]
+                index_pip = hand_landmarks.landmark[mp_hands.HandLandmark.INDEX_FINGER_PIP]
                 index_dip = hand_landmarks.landmark[mp_hands.HandLandmark.INDEX_FINGER_DIP]
                 index_tip = hand_landmarks.landmark[mp_hands.HandLandmark.INDEX_FINGER_TIP]
                 thumb_ip = hand_landmarks.landmark[mp_hands.HandLandmark.THUMB_IP]
@@ -131,8 +132,8 @@ with mp_hands.Hands(
                 drawline(pinky_dip, pinky_tip, (192,101,21), 2, length)
         
                 # Mouse Movement
-                x = int(index_tip.x * w)
-                y = int(index_tip.y * h)
+                x = int(index_mcp.x * w)
+                y = int(index_mcp.y * h)
                 mouse_x = np.interp(x, (0, w), (0, sw))
                 mouse_y = np.interp(y, (0, h), (0, sh))
 
@@ -140,13 +141,13 @@ with mp_hands.Hands(
                 clocY = plocY + (mouse_y - plocY) / SMOOTHING
 
                 if mousetoggle == 1  and hand_label == "Right":
-                    if calculate_distance(thumb_tip, index_tip) <= 0.05:
-                        can_click = True
-                        hold = True
-                    else:
+                    mousecontroller.position = (clocX,clocY)
+                    if calculate_distance(thumb_tip, index_tip) <= 0.1:
+                        mousecontroller.press(mouse.Button.left)
                         can_click = False
-                        hold = True
-                    zma.click_pixel(x=clocX, y=clocY, relative=False, click=can_click, act_end=hold)
+                    elif can_click == False:
+                        mousecontroller.release(mouse.Button.left)
+                        can_click = True
 
                 plocX, plocY = clocX, clocY
                 
